@@ -23,6 +23,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 # Only allow one deployment at a time — cancels in-progress runs
 concurrency:
@@ -54,11 +55,33 @@ jobs:
       - name: Build project
         run: npm run build
 
-      # 5. Upload the dist folder as a Pages artifact
+      # 5. Remove any stale Pages artifacts from this run before uploading
+      - name: Clean duplicate Pages artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run_id = context.runId;
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner,
+              repo,
+              run_id
+            });
+
+            for (const artifact of data.artifacts.filter((a) => a.name === 'github-pages')) {
+              await github.rest.actions.deleteArtifact({
+                owner,
+                repo,
+                artifact_id: artifact.id
+              });
+            }
+
+      # 6. Upload the dist folder as a Pages artifact
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
+          name: github-pages
 
   # ---- Deploy ----
   deploy:
