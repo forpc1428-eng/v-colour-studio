@@ -70,6 +70,8 @@ export default function ColorWheel({
   /**
    * Build the ImageData for the wheel.  Only the lightness axis is
    * baked in — hue & saturation are read from the pixel position.
+   *
+   * UPDATED: The wheel now reflects white/black shades based on lightness.
    */
   const generateWheel = useCallback(
     (size: number) => {
@@ -77,7 +79,7 @@ export default function ColorWheel({
       const d = img.data;
       const cx = size / 2;
       const cy = size / 2;
-      const r = cx - 2; // 2 px inset for antialiased edge
+      const r = cx - 2;
 
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -85,7 +87,7 @@ export default function ColorWheel({
           const dy = y - cy;
           const distSq = dx * dx + dy * dy;
 
-          if (distSq > (r + 1) * (r + 1)) continue; // outside + AA band
+          if (distSq > (r + 1) * (r + 1)) continue;
 
           const dist = Math.sqrt(distSq);
           if (dist > r + 1) continue;
@@ -93,14 +95,15 @@ export default function ColorWheel({
           const angle = Math.atan2(dy, dx);
           const h = ((angle * 180) / Math.PI + 360) % 360;
           const s = Math.min((dist / r) * 100, 100);
+
+          // Correctly map HSL to RGB so the wheel shows the actual lightness
           const { r: cr, g: cg, b: cb } = hslToRgb(h, s, lightness);
 
           const idx = (y * size + x) * 4;
           d[idx] = cr;
           d[idx + 1] = cg;
           d[idx + 2] = cb;
-          /* Smooth antialiased edge */
-          d[idx + 3] = dist > r ? Math.round(Math.max(0, (r + 1 - dist)) * 255) : 255;
+          d[idx + 3] = dist > r ? Math.round(Math.max(0, r + 1 - dist) * 255) : 255;
         }
       }
 
@@ -164,6 +167,11 @@ export default function ColorWheel({
     ctx.arc(sx, sy, sr - 1.5 * dpr, 0, Math.PI * 2);
     ctx.fillStyle = `rgb(${fr},${fg},${fb})`;
     ctx.fill();
+
+    /* Contrast stroke for the selector dot when on very light/dark backgrounds */
+    ctx.strokeStyle = lightness > 75 || (lightness < 25 && saturation < 20) ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)";
+    ctx.lineWidth = 1 * dpr;
+    ctx.stroke();
   }, [hue, saturation, lightness, generateWheel]);
 
   /* ---------------------------------------------------------------- */

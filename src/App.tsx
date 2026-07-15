@@ -11,7 +11,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 
 /* Components */
 import ColorWheel from "./components/ColorWheel";
-import ColorPreview from "./components/ColorPreview";
+import ImageAnalyzer from "./components/ImageAnalyzer";
 import ColorSliders from "./components/ColorSliders";
 import ColorOutput from "./components/ColorOutput";
 import Harmonies from "./components/Harmonies";
@@ -257,12 +257,13 @@ export default function App() {
               reducedMotion={reducedMotion}
             />
 
-            <ColorPreview
+            <ImageAnalyzer
               hue={hue}
               saturation={saturation}
               lightness={lightness}
-              reducedMotion={reducedMotion}
+              onSelect={handleColorSelect}
               onCopy={showToast}
+              reducedMotion={reducedMotion}
             />
 
             <ColorHistory
